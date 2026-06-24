@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Orquestrador de Planilhas Local</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 text-gray-800 font-sans p-8">
+    <div class="max-w-4xl mx-auto">
+        <header class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">Configure sua Planilha Inteligente</h1>
+            <p class="text-gray-600">Importe o arquivo e monte as regras sem precisar digitar nenhuma linha de fórmula.</p>
+        </header>
+    
+    <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-emerald-700">1. Importe sua planilha</h2>
+                
+            <form action="/upload" method="post" enctype="multipart/form-data" class="space-y-4">
+                <div class="flex items-center space-x-4">
+                    <button type="button" onclick="document.getElementById('input-file-real').click()" class="bg-emerald-50 text-emerald-700 px-4 py-2 rounded-full text-sm font-semibold hover:bg-emerald-100 transition-colors">
+                        Escolher arquivo
+                    </button>
+
+                    <span id="nome-arquivo-status" class="text-sm text-gray-500 italic">
+                        Nenhum arquivo escolhido
+                    </span>
+
+                    <input type="file" id="input-file-real" name="file" accept=".xlsx, .csv" class="hidden"/>
+                </div>
+            
+                <button type="submit" id="btn-carregar" disabled class="bg-gray-300 text-gray-500 cursor-not-allowed px-5 py-2 rounded-lg font-medium transition-all">
+                    Carregar Colunas
+                </button>
+            </form>
+    </div>
+
+        <script>
+            const fileInput = document.getElementById('input-file-real');
+            const fileStatus = document.getElementById('nome-arquivo-status');
+            const submitBtn = document.getElementById('btn-carregar');
+        
+            // Escuta quando o usuário seleciona um arquivo
+            fileInput.addEventListener('change', function() {
+                if (this.files && this.files.length > 0) {
+                    // 1. Pega o nome do arquivo selecionado e atualiza o texto na tela
+                    const nomeArquivo = this.files[0].name;
+                    fileStatus.textContent = nomeArquivo;
+                    fileStatus.classList.remove('text-gray-500', 'italic');
+                    fileStatus.classList.add('text-gray-800', 'font-medium'); // Deixa o texto do nome mais visível
+                
+                    // 2. Ativa o botão "Carregar Colunas" mudando a cor para verde
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('bg-gray-300', 'text-gray-500', 'cursor-not-allowed');
+                    submitBtn.classList.add('bg-emerald-600', 'text-white', 'hover:bg-emerald-700', 'cursor-pointer');
+                } else {
+                    // Caso o usuário cancele a seleção, volta ao estado inicial
+                    fileStatus.textContent = "Nenhum arquivo escolhido";
+                    fileStatus.classList.add('text-gray-500', 'italic');
+                    fileStatus.classList.remove('text-gray-800', 'font-medium');
+                
+                    submitBtn.disabled = true;
+                    submitBtn.classList.remove('bg-emerald-600', 'text-white', 'hover:bg-emerald-700', 'cursor-pointer');
+                    submitBtn.classList.add('bg-gray-300', 'text-gray-500', 'cursor-not-allowed');
+                }
+            });
+        </script>
+
+        {% if colunas %}
+        <div class="bg-white p-6 rounded-xl shadow-sm border border-gray-200 mb-6">
+            <h2 class="text-xl font-semibold mb-4 text-emerald-700">2. Monte sua cadeia de fórmulas</h2>
+            <form action="/processar" method="post" class="space-y-6">
+                <input type="hidden" name="filepath" value="{{ filepath }}">
+                
+                <div class="border p-4 rounded-lg bg-gray-50 space-y-4">
+                    <h3 class="font-medium text-gray-700">Nova Etapa / Coluna</h3>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Nome da Nova Coluna</label>
+                            <input type="text" name="nome_nova_coluna" placeholder="Ex: Total_Com_Imposto" class="w-full p-2 border rounded" required>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Operação Desejada</label>
+                            <select name="operacao" class="w-full p-2 border rounded">
+                                <option value="SOMA">Somar duas colunas</option>
+                                <option value="MULTIPLICA">Multiplicar duas colunas</option>
+                                <option value="SE_MAIOR">Se Coluna A for maior que X, então Y, senão Z</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Coluna Origem A</label>
+                            <select name="coluna_a" class="w-full p-2 border rounded">
+                                {% for col in colunas %}
+                                <option value="{{ col }}">{{ col }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase text-gray-500 mb-1">Coluna Origem B / Parâmetro</label>
+                            <select name="coluna_b" class="w-full p-2 border rounded">
+                                {% for col in colunas %}
+                                <option value="{{ col }}">{{ col }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t">
+                    <button type="submit" class="w-full bg-emerald-600 text-white p-3 rounded-lg font-bold text-center hover:bg-emerald-700 block">
+                        3. Processar e Exportar para Excel
+                    </button>
+                </div>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>
